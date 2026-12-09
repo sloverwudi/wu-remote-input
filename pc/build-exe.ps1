@@ -5,13 +5,13 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-# 1) 服务主程序（onedir，首次启动快）
-python -m PyInstaller --noconfirm --name WuInputServer --onedir `
+# 1) 服务主程序（onedir，首次启动快；--noconsole 不弹黑色命令行窗口）
+python -m PyInstaller --noconfirm --name WuInputServer --onedir --noconsole `
     --hidden-import tkinter --hidden-import pystray --hidden-import sherpa_onnx `
     wu_input_server.py
 
-# 2) 看门狗（onefile）
-python -m PyInstaller --noconfirm --name WuInputWatchdog --onefile WuInputWatchdog.py
+# 2) 看门狗（onefile，同样无窗口）
+python -m PyInstaller --noconfirm --name WuInputWatchdog --onefile --noconsole WuInputWatchdog.py
 
 # 3) 组装 WuInput-Setup 安装包目录（模型不打包，新电脑首次启动语音时自动下载）
 $pkg = "WuInput-Setup"
