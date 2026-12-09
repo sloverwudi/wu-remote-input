@@ -2,7 +2,13 @@
 
 手机秒变电脑的**键盘 + 麦克风**：同一局域网内，手机打字/说话，文字直接进入电脑当前焦点窗口。床上、沙发上躺着的场景神器。
 
-![平台](https://img.shields.io/badge/platform-Android%20%2B%20Windows-blue) ![语音识别](https://img.shields.io/badge/ASR-本地离线-green) ![许可](https://img.shields.io/badge/license-MIT-lightgrey)
+![平台](https://img.shields.io/badge/platform-Android%20%2B%20Windows-blue) ![语音识别](https://img.shields.io/badge/ASR-本地离线-green) ![许可](https://img.shields.io/badge/license-MIT-lightgrey) ![下载](https://img.shields.io/badge/下载-v2.2-blue?logo=github)
+
+## 下载（v2.2 成品，免构建）
+
+- 手机端 APK：[WuInput-Phone-v2.2.apk](https://github.com/sloverwudi/wu-remote-input/releases/download/v2.2/WuInput-Phone-v2.2.apk)
+- 电脑端安装包：[WuInput-Setup.zip](https://github.com/sloverwudi/wu-remote-input/releases/download/v2.2/WuInput-Setup.zip)
+- 全部版本：[Releases 页面](https://github.com/sloverwudi/wu-remote-input/releases)
 
 ## 功能
 
@@ -23,7 +29,7 @@
 
 ## 电脑端安装（Windows）
 
-1. 下载 `WuInput-Setup.zip`（[Releases](../../releases)）或自行打包（见下）
+1. 下载 [WuInput-Setup.zip](https://github.com/sloverwudi/wu-remote-input/releases/download/v2.2/WuInput-Setup.zip)（见上方"下载"）或自行打包（见下）
 2. 解压后双击 `install.bat`，UAC 弹窗点"是"
 3. 自动完成：安装到 `C:\WuInput` → 放行防火墙端口（18555/18556/18557）→ 创建开机自启 → 启动服务与看门狗
 
@@ -31,7 +37,7 @@
 
 ## 手机端安装（Android）
 
-- 安装 `app-debug.apk`（Releases 下载或自行构建）
+- 安装 [WuInput-Phone-v2.2.apk](https://github.com/sloverwudi/wu-remote-input/releases/download/v2.2/WuInput-Phone-v2.2.apk)（见上方"下载"）
 - 打开 App → 设置 → **扫码配对** → 扫电脑托盘"连接信息"窗口里的二维码，自动填 IP 和配对码并连接
 
 ## 使用姿势
