@@ -6,6 +6,8 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioFocusRequest;
@@ -58,7 +60,8 @@ import java.nio.charset.StandardCharsets;
  * v1.9：翻转陀螺仪方向。
  * v2.0：灵敏度滑条（300~3000，记住设置）。
  * v2.1：主界面左右两页（输入 / 触控板）。
- * v2.2：去掉触控板；扫码配对（电脑端信息窗显示二维码，手机扫码自动填 IP + 配对码）。 */
+ * v2.2：去掉触控板；扫码配对（电脑端信息窗显示二维码，手机扫码自动填 IP + 配对码）。
+ * v2.3：全新深色主题 UI（卡片式布局 + 渐变主按钮 + 圆角按键）。 */
 public class MainActivity extends Activity {
 
     private static final int HTTP_PORT = 18555;
@@ -88,6 +91,8 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("wu_input", MODE_PRIVATE);
         pcHost = prefs.getString("host", "");
         token = prefs.getString("token", "");
+        getWindow().setStatusBarColor(C_BG);
+        getWindow().setNavigationBarColor(C_BG);
         buildUi();
         startDiscovery();
         startHeartbeat();
@@ -109,8 +114,61 @@ public class MainActivity extends Activity {
 
     // ---------------- 界面 ----------------
 
+    // ---- 深色主题 ----
+    private static final int C_BG = 0xFF12131A;        // 页面底色
+    private static final int C_CARD = 0xFF1D2030;      // 卡片 / 按键
+    private static final int C_TEXT = 0xFFE8EAF2;      // 主文字
+    private static final int C_TEXT_DIM = 0xFF8A90A3;  // 次要文字
+    private static final int C_ACCENT = 0xFF5B7CFA;    // 主色（蓝紫）
+    private static final int C_ACCENT_2 = 0xFF22C3E6;  // 强调色（青）
+    private static final int C_GRAD_TOP = 0xFF5B7CFA;  // 渐变起点
+    private static final int C_GRAD_END = 0xFF22C3E6;  // 渐变终点
+
     private int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private int lighten(int c) {
+        int r = Math.min(255, (c >> 16 & 0xFF) + 30);
+        int g = Math.min(255, (c >> 8 & 0xFF) + 30);
+        int b = Math.min(255, (c & 0xFF) + 30);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    private GradientDrawable rounded(int color, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(radiusDp));
+        return g;
+    }
+
+    private GradientDrawable accentGradient(float radiusDp) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{C_GRAD_TOP, C_GRAD_END});
+        g.setCornerRadius(dp(radiusDp));
+        return g;
+    }
+
+    /** 圆角 + 按下变亮，替代系统默认灰按钮。 */
+    private StateListDrawable pressable(int color, float radiusDp) {
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, rounded(lighten(color), radiusDp));
+        s.addState(new int[]{}, rounded(color, radiusDp));
+        return s;
+    }
+
+    private void flat(Button b, android.graphics.drawable.Drawable bg, int textColor) {
+        b.setBackground(bg);
+        b.setTextColor(textColor);
+        b.setStateListAnimator(null);
+        b.setAllCaps(false);
+    }
+
+    private void flatInput(EditText e) {
+        e.setBackground(rounded(C_CARD, 14));
+        e.setTextColor(C_TEXT);
+        e.setHintTextColor(C_TEXT_DIM);
+        e.setPadding(dp(14), dp(12), dp(14), dp(12));
     }
 
     private LinearLayout.LayoutParams lp(int w, int h, int marginTop) {
@@ -122,7 +180,8 @@ public class MainActivity extends Activity {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(16), dp(16), dp(16));
+        root.setBackgroundColor(C_BG);
+        root.setPadding(dp(18), dp(14), dp(18), dp(14));
         setContentView(root);
 
         // ===== 主界面：输入页（可滚动） =====
@@ -135,28 +194,43 @@ public class MainActivity extends Activity {
         root.addView(mainScroll, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        // 应用标题
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText("吴老师远程输入");
+        tvTitle.setTextSize(22);
+        tvTitle.setTypeface(null, Typeface.BOLD);
+        tvTitle.setTextColor(C_TEXT);
+        panelMain.addView(tvTitle, lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+
         LinearLayout topRow = new LinearLayout(this);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
         tvStatus = new TextView(this);
         tvStatus.setTextSize(13);
-        tvStatus.setTextColor(Color.DKGRAY);
+        tvStatus.setTextColor(C_TEXT_DIM);
         tvStatus.setText(pcHost.isEmpty() ? "等待发现电脑…（同一 WiFi）" : "电脑：" + pcHost);
-        topRow.addView(tvStatus, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tvStatus.setBackground(rounded(C_CARD, 20));
+        tvStatus.setPadding(dp(14), dp(7), dp(14), dp(7));
+        topRow.addView(tvStatus, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button btnSettings = new Button(this);
         btnSettings.setText("⚙ 设置");
         btnSettings.setTextSize(13);
+        flat(btnSettings, pressable(C_CARD, 20), C_TEXT);
+        btnSettings.setPadding(dp(16), dp(4), dp(16), dp(4));
         btnSettings.setOnClickListener(v -> showSettings(true));
         topRow.addView(btnSettings, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        panelMain.addView(topRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+        ((LinearLayout.LayoutParams) btnSettings.getLayoutParams()).setMargins(dp(8), 0, 0, 0);
+        panelMain.addView(topRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 10));
 
         etText = new EditText(this);
         etText.setHint("在这里打字（手机输入法的语音键也能用）");
-        etText.setTextSize(18);
+        etText.setTextSize(17);
         etText.setMinLines(4);
         etText.setGravity(Gravity.TOP);
-        panelMain.addView(etText, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(150), 10));
+        flatInput(etText);
+        panelMain.addView(etText, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(150), 12));
 
         // 按键行：删除 / 回车 / 换行
         LinearLayout keyRow = new LinearLayout(this);
@@ -192,7 +266,7 @@ public class MainActivity extends Activity {
             sendKey("newline");
         });
         keyRow.addView(btnNewline, keyCell());
-        panelMain.addView(keyRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(56), 10));
+        panelMain.addView(keyRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(52), 12));
 
         // 方向键行：精准移动光标修改文字
         LinearLayout arrowRow = new LinearLayout(this);
@@ -209,22 +283,24 @@ public class MainActivity extends Activity {
             });
             arrowRow.addView(b, keyCell());
         }
-        panelMain.addView(arrowRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), 8));
+        panelMain.addView(arrowRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(46), 10));
 
         Button btnSend = new Button(this);
         btnSend.setText("发 送 到 电 脑");
-        btnSend.setTextSize(18);
+        btnSend.setTextSize(17);
         btnSend.setTypeface(null, Typeface.BOLD);
+        flat(btnSend, accentGradient(16), Color.WHITE);
         btnSend.setOnClickListener(v -> {
             vibrate(40);
             sendText();
         });
-        panelMain.addView(btnSend, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(56), 10));
+        panelMain.addView(btnSend, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(54), 12));
 
         btnTalk = new Button(this);
-        btnTalk.setText("按 住 说 话");
-        btnTalk.setTextSize(20);
+        btnTalk.setText("🎤  按 住 说 话");
+        btnTalk.setTextSize(19);
         btnTalk.setTypeface(null, Typeface.BOLD);
+        flat(btnTalk, accentGradient(24), Color.WHITE);
         btnTalk.setOnTouchListener((v, event) -> {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
@@ -239,22 +315,23 @@ public class MainActivity extends Activity {
             }
             return false;
         });
-        panelMain.addView(btnTalk, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(88), 10));
+        panelMain.addView(btnTalk, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(92), 12));
 
         tvLive = new TextView(this);
         tvLive.setTextSize(14);
-        tvLive.setTextColor(Color.rgb(0, 100, 160));
+        tvLive.setTextColor(C_ACCENT_2);
         tvLive.setMinLines(1);
         tvLive.setMaxLines(3);
-        tvLive.setPadding(dp(4), 0, dp(4), 0);
-        panelMain.addView(tvLive, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 6));
+        tvLive.setBackground(rounded(C_CARD, 12));
+        tvLive.setPadding(dp(14), dp(8), dp(14), dp(8));
+        panelMain.addView(tvLive, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 8));
 
         TextView tvTip = new TextView(this);
         tvTip.setTextSize(12);
-        tvTip.setTextColor(Color.GRAY);
+        tvTip.setTextColor(C_TEXT_DIM);
         tvTip.setText("电脑上点一下要输入的窗口（保持焦点）→ 打字发送 / 按住说话 / 方向键修正。"
                 + "说“换行”“回车”“删除”也可以。换 WiFi 后点设置里的“扫码配对”即可重连。");
-        panelMain.addView(tvTip, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 8));
+        panelMain.addView(tvTip, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 10));
 
         // ===== 设置面板（二级菜单，防误触）=====
         panelSettings = new ScrollView(this);
@@ -270,11 +347,12 @@ public class MainActivity extends Activity {
         title.setText("连接设置");
         title.setTextSize(20);
         title.setTypeface(null, Typeface.BOLD);
+        title.setTextColor(C_TEXT);
         box.addView(title, lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0));
 
         TextView sub = new TextView(this);
         sub.setTextSize(12);
-        sub.setTextColor(Color.GRAY);
+        sub.setTextColor(C_TEXT_DIM);
         sub.setText("正常情况下会自动发现电脑，无需手动填写。手机和电脑必须连同一个 WiFi。");
         box.addView(sub, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 8));
 
@@ -282,22 +360,27 @@ public class MainActivity extends Activity {
         etHost.setHint("电脑 IP，如 192.168.1.100");
         etHost.setTextSize(15);
         etHost.setSingleLine(true);
-        box.addView(etHost, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 12));
+        flatInput(etHost);
+        box.addView(etHost, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 14));
 
         etToken = new EditText(this);
         etToken.setHint("配对码（电脑端 pairing.txt 里查看）");
         etToken.setTextSize(15);
         etToken.setSingleLine(true);
+        flatInput(etToken);
         box.addView(etToken, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 10));
 
         Button btnConnect = new Button(this);
         btnConnect.setText("连接测试");
+        btnConnect.setTextSize(15);
+        flat(btnConnect, accentGradient(16), Color.WHITE);
         btnConnect.setOnClickListener(v -> pingPc());
-        box.addView(btnConnect, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(56), 12));
+        box.addView(btnConnect, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(54), 14));
 
         Button btnScan = new Button(this);
-        btnScan.setText("扫码配对（扫电脑上的二维码）");
+        btnScan.setText("📷 扫码配对（扫电脑上的二维码）");
         btnScan.setTextSize(15);
+        flat(btnScan, pressable(C_CARD, 16), C_TEXT);
         btnScan.setOnClickListener(v -> {
             if (checkSelfPermission(Manifest.permission.CAMERA)
                     != PackageManager.PERMISSION_GRANTED) {
@@ -306,18 +389,19 @@ public class MainActivity extends Activity {
             }
             launchScan();
         });
-        box.addView(btnScan, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(56), 8));
+        box.addView(btnScan, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(54), 10));
 
         tvSettingsStatus = new TextView(this);
         tvSettingsStatus.setTextSize(14);
-        tvSettingsStatus.setTextColor(Color.DKGRAY);
-        box.addView(tvSettingsStatus, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 8));
+        tvSettingsStatus.setTextColor(C_TEXT_DIM);
+        box.addView(tvSettingsStatus, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 10));
 
         Button btnBack = new Button(this);
         btnBack.setText("← 返回");
-        btnBack.setTextSize(16);
+        btnBack.setTextSize(15);
+        flat(btnBack, pressable(C_CARD, 16), C_TEXT_DIM);
         btnBack.setOnClickListener(v -> showSettings(false));
-        box.addView(btnBack, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(56), 20));
+        box.addView(btnBack, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(54), 24));
 
         root.addView(panelSettings, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -326,14 +410,15 @@ public class MainActivity extends Activity {
     private Button keyButton(String text) {
         Button b = new Button(this);
         b.setText(text);
-        b.setTextSize(16);
+        b.setTextSize(15);
         b.setTypeface(null, Typeface.BOLD);
+        flat(b, pressable(C_CARD, 14), C_TEXT);
         return b;
     }
 
     private LinearLayout.LayoutParams keyCell() {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        p.setMargins(dp(2), 0, dp(2), 0);
+        p.setMargins(dp(3), 0, dp(3), 0);
         return p;
     }
 
